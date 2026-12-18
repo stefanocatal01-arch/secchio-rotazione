@@ -138,9 +138,9 @@
         <div class="control">
           <div class="label-row">
             <span class="label">Velocità del secchio (obiettivo)</span>
-            <span class="value" id="targetVal">0 giri/min</span>
+            <span class="value" id="targetVal">15 giri/min</span>
           </div>
-          <input type="range" id="targetRpm" min="-80" max="80" step="1" value="0" />
+          <input type="range" id="targetRpm" min="-80" max="80" step="1" value="15" />
           <div class="hint">Valori positivi o negativi = versi opposti di rotazione. Puoi rallentare, fermare o invertire.</div>
         </div>
 
@@ -233,7 +233,7 @@
     const advancedEl = document.getElementById('advancedMode');
 
     const state = {
-      targetRpm: 0,
+      targetRpm: 15,
       bucketRpm: 0,
       waterRpm: 0,      // media (usata per indicatori)
       bucketAngle: 0,
@@ -296,7 +296,7 @@
 
     document.getElementById('btnSpin').addEventListener('click', ()=>{
       let v = +targetRpmEl.value;
-      if (Math.abs(v) < 0.5) { v = 40; targetRpmEl.value = 40; syncControls(); }
+      if (Math.abs(v) < 0.5) { v = 15; targetRpmEl.value = 15; syncControls(); }
       state.targetRpm = v;
     });
     document.getElementById('btnStop').addEventListener('click', ()=>{
@@ -305,7 +305,7 @@
       syncControls();
     });
     document.getElementById('btnReset').addEventListener('click', ()=>{
-      state.targetRpm = 0;
+      state.targetRpm = 15;
       state.bucketRpm = 0;
       state.waterRpm = 0;
       state.bucketAngle = 0;
@@ -314,7 +314,7 @@
       state.history = [];
       state.ringRpms = Array(state.ringCount).fill(0);
       state.ringAngles = Array(state.ringCount).fill(0);
-      targetRpmEl.value = 0;
+      targetRpmEl.value = 15;
       tauEl.value = 4;
       state.tau = 4;
       advancedEl.checked = false;
