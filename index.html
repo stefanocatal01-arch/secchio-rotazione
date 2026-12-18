@@ -126,6 +126,7 @@
       <div class="top-actions">
         <button class="btn" id="toggleControls" data-active="true">Controlli</button>
         <button class="btn" id="toggleTop" data-active="true">Vista dall'alto</button>
+        <button class="btn" id="toggleGraph" data-active="true">Grafico</button>
       </div>
     </div>
 
@@ -201,6 +202,20 @@
             <div class="leg"><span class="sw line" style="background:#2f8fd6"></span>Particelle nell'acqua</div>
           </div>
         </div>
+
+        <div class="viz-card" id="panelGraph">
+          <div class="viz-head">
+            <h3 class="viz-title">Velocità nel tempo</h3>
+            <div class="viz-note">il ritardo dell'acqua rispetto al secchio</div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="graphCanvas" width="1400" height="420"></canvas>
+          </div>
+          <div class="legend">
+            <div class="leg"><span class="sw line" style="background:#e07a5f"></span>Secchio (ω secchio)</div>
+            <div class="leg"><span class="sw line" style="background:#2f8fd6"></span>Acqua (ω acqua)</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -209,6 +224,8 @@
   <script>
     const topc = document.getElementById('topCanvas');
     const tctx = topc.getContext('2d');
+    const graph = document.getElementById('graphCanvas');
+    const gctx = graph.getContext('2d');
 
     const targetRpmEl = document.getElementById('targetRpm');
     const tauEl = document.getElementById('tau');
@@ -224,6 +241,8 @@
       bucketTau: 0.6,
       lastTs: null,
       t: 0,
+      history: [],
+      maxHist: 30,
       advanced: false,
       // simulazione avanzata: anelli concentrici (0 = centro, n-1 = vicino alla parete)
       ringCount: 8,
@@ -291,6 +310,7 @@
       state.bucketAngle = 0;
       state.waterAngle = 0;
       state.t = 0;
+      state.history = [];
       state.ringRpms = Array(state.ringCount).fill(0);
       state.ringAngles = Array(state.ringCount).fill(0);
       targetRpmEl.value = 0;
@@ -348,6 +368,9 @@
       }
 
       state.t += dt;
+      state.history.push({t: state.t, bucketRpm: state.bucketRpm, waterRpm: state.waterRpm});
+      const tMin = state.t - state.maxHist;
+      while(state.history.length > 2 && state.history[1].t < tMin) state.history.shift();
     }
 
     function drawTop(){
@@ -510,6 +533,121 @@
       tctx.restore();
     }
 
+    function drawGraph(){
+      const w = graph.width, h = graph.height;
+      gctx.clearRect(0,0,w,h);
+      const bg = gctx.createLinearGradient(0,0,0,h);
+      bg.addColorStop(0,'#fbfdff'); bg.addColorStop(1,'#f0f5fd');
+      gctx.fillStyle = bg; gctx.fillRect(0,0,w,h);
+
+      const mg = {l:80, r:30, t:24, b:50};
+      const pw = w - mg.l - mg.r;
+      const ph = h - mg.t - mg.b;
+
+      let maxAbs = 50;
+      for(const p of state.history){
+        maxAbs = Math.max(maxAbs, Math.abs(p.bucketRpm), Math.abs(p.waterRpm), Math.abs(state.targetRpm));
+      }
+      maxAbs = Math.ceil(maxAbs/20)*20;
+      maxAbs = clamp(maxAbs, 40, 120);
+      const yMin = -maxAbs, yMax = maxAbs;
+
+      const tEnd = state.t;
+      const tStart = Math.max(0, state.t - state.maxHist);
+      const tSpan = Math.max(5, tEnd - tStart);
+      const xTo = (t)=> mg.l + ((t - tStart) / tSpan) * pw;
+      const yTo = (v)=> mg.t + ph - ((v - yMin) / (yMax - yMin)) * ph;
+
+      gctx.strokeStyle = '#dbe4f3';
+      gctx.lineWidth = 1;
+      gctx.fillStyle = '#7c8ea9';
+      gctx.font = '700 14px Manrope, sans-serif';
+      gctx.textAlign = 'center';
+      const tStep = 5;
+      const tGridStart = Math.ceil(tStart / tStep) * tStep;
+      for(let tt = tGridStart; tt <= tEnd + 0.001; tt += tStep){
+        const X = xTo(tt);
+        gctx.beginPath(); gctx.moveTo(X, mg.t); gctx.lineTo(X, mg.t+ph); gctx.stroke();
+        gctx.fillText(fmt(tt,0)+' s', X, mg.t+ph+24);
+      }
+      gctx.textAlign = 'right';
+      const yStep = maxAbs/2;
+      for(let v = yMin; v <= yMax + 0.001; v += yStep){
+        const Y = yTo(v);
+        gctx.beginPath(); gctx.moveTo(mg.l, Y); gctx.lineTo(mg.l+pw, Y); gctx.stroke();
+        gctx.fillText(fmt(v,0), mg.l-10, Y+5);
+      }
+
+      gctx.strokeStyle = '#7f95b8';
+      gctx.lineWidth = 1.8;
+      gctx.beginPath(); gctx.moveTo(mg.l, mg.t); gctx.lineTo(mg.l, mg.t+ph); gctx.lineTo(mg.l+pw, mg.t+ph); gctx.stroke();
+
+      gctx.strokeStyle = '#9aaecd';
+      gctx.lineWidth = 1.2;
+      gctx.setLineDash([6,5]);
+      gctx.beginPath(); gctx.moveTo(mg.l, yTo(0)); gctx.lineTo(mg.l+pw, yTo(0)); gctx.stroke();
+      gctx.setLineDash([]);
+
+      gctx.save();
+      gctx.fillStyle = '#607595';
+      gctx.font = '800 14px Manrope, sans-serif';
+      gctx.translate(20, mg.t + ph/2);
+      gctx.rotate(-Math.PI/2);
+      gctx.textAlign = 'center';
+      gctx.fillText('giri/min', 0, 0);
+      gctx.restore();
+      gctx.fillStyle = '#607595';
+      gctx.font = '800 14px Manrope, sans-serif';
+      gctx.textAlign = 'center';
+      gctx.fillText('tempo (s)', mg.l + pw/2, h-6);
+
+      if (state.history.length < 2) return;
+
+      gctx.save();
+      gctx.strokeStyle = 'rgba(126,140,164,0.45)';
+      gctx.lineWidth = 1.5;
+      gctx.setLineDash([5,5]);
+      gctx.beginPath();
+      gctx.moveTo(mg.l, yTo(state.targetRpm));
+      gctx.lineTo(mg.l+pw, yTo(state.targetRpm));
+      gctx.stroke();
+      gctx.setLineDash([]);
+      gctx.fillStyle = '#8a97aa';
+      gctx.font = '700 12px Manrope, sans-serif';
+      gctx.textAlign = 'left';
+      gctx.fillText('obiettivo secchio', mg.l + 8, yTo(state.targetRpm) - 7);
+      gctx.restore();
+
+      function drawLine(key, color){
+        gctx.save();
+        gctx.strokeStyle = color;
+        gctx.lineWidth = 3.2;
+        gctx.lineJoin = 'round';
+        gctx.lineCap = 'round';
+        gctx.beginPath();
+        let started = false;
+        for(const p of state.history){
+          if (p.t < tStart) continue;
+          const X = xTo(p.t), Y = yTo(p[key]);
+          if(!started){ gctx.moveTo(X,Y); started=true; } else gctx.lineTo(X,Y);
+        }
+        gctx.stroke();
+        gctx.restore();
+      }
+      drawLine('bucketRpm', '#e07a5f');
+      drawLine('waterRpm', '#2f8fd6');
+
+      const last = state.history[state.history.length-1];
+      function dot(val, color){
+        const X = xTo(last.t), Y = yTo(val);
+        gctx.fillStyle = color;
+        gctx.beginPath(); gctx.arc(X,Y,5,0,Math.PI*2); gctx.fill();
+        gctx.strokeStyle = '#fff'; gctx.lineWidth = 2; gctx.stroke();
+      }
+      dot(last.bucketRpm, '#e07a5f');
+      dot(last.waterRpm, '#2f8fd6');
+    }
+
     function updateStats(){
       const b = state.bucketRpm;
       const wv = state.waterRpm;
@@ -549,7 +687,6 @@
       const btn = document.getElementById(btnId);
       panel.classList.toggle('hidden-panel', !visible);
       btn.dataset.active = visible ? 'true' : 'false';
-      // se entrambi nascosti, lascia solo top-actions; layout
       document.getElementById('mainGrid').classList.toggle('hide-controls', document.getElementById('panelControls').classList.contains('hidden-panel'));
     }
     document.getElementById('toggleControls').addEventListener('click', ()=>{
@@ -560,9 +697,14 @@
       const p = document.getElementById('panelTop');
       setPanelVisible('panelTop','toggleTop', p.classList.contains('hidden-panel'));
     });
+    document.getElementById('toggleGraph').addEventListener('click', ()=>{
+      const p = document.getElementById('panelGraph');
+      setPanelVisible('panelGraph','toggleGraph', p.classList.contains('hidden-panel'));
+    });
     // stile bottoni toggle
     document.getElementById('toggleControls').classList.add('toggle');
     document.getElementById('toggleTop').classList.add('toggle');
+    document.getElementById('toggleGraph').classList.add('toggle');
 
     function frame(ts){
       if (state.lastTs == null) state.lastTs = ts;
@@ -570,6 +712,7 @@
       state.lastTs = ts;
       step(dt);
       drawTop();
+      drawGraph();
       updateStats();
       requestAnimationFrame(frame);
     }
