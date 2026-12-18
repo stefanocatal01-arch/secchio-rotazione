@@ -66,6 +66,10 @@
     .btn:active{transform:translateY(1px);}
     .btn.primary{background:linear-gradient(135deg,#2aa79b,#4a8bd6); color:#fff; border-color:transparent;}
     .btn.warn{background:#fff6f4; border-color:#f0d4cf; color:#c85d51;}
+    .btn.toggle{padding:9px 14px;}
+    .btn.toggle[data-active="true"]{background:#eaf8f5; border-color:#bfe3da; color:#1a7f79;}
+    .btn.toggle[data-active="false"]{background:#f3f5f8; color:#8a97aa;}
+    .hidden-panel{display:none !important;}
     .stats{margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:10px;}
     .stat{background:#f6f9fd; border:1px solid #e2e9f4; border-radius:14px; padding:12px;}
     .stat-label{font-size:11px; font-weight:800; color:#7a8ba5; text-transform:uppercase; letter-spacing:.05em;}
@@ -83,7 +87,7 @@
     .tag.opposite{background:#fff3e8; color:#d07a2f;}
     .tag.none{background:#eef2f7; color:#7a8ba5;}
 
-    .viz{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+    .viz{display:grid; grid-template-columns:1fr; gap:18px;}
     .viz-card{
       background:var(--panel); border:1px solid var(--panel-border); border-radius:22px;
       box-shadow:var(--shadow); padding:18px; backdrop-filter: blur(6px); min-width:0;
@@ -106,7 +110,8 @@
       font-size:13px; color:#5a6d88; line-height:1.7; font-weight:600;
     }
     .note-box b{color:#2f4468;}
-    @media (max-width: 1120px){ .main{grid-template-columns:1fr;} .viz{grid-template-columns:1fr;} }
+    .main.hide-controls{grid-template-columns:1fr;}
+    @media (max-width: 1120px){ .main{grid-template-columns:1fr;} }
     @media (max-width: 640px){
       .page{padding:20px 14px 30px;} h1{font-size:26px;} .stats{grid-template-columns:1fr 1fr;}
     }
@@ -117,15 +122,15 @@
     <div class="header">
       <div>
         <h1>Secchio in rotazione</h1>
-        <p class="sub">Il secchio, sospeso a una fune, viene messo in rotazione: l'acqua è inizialmente ferma per la modesta forza d'attrito con la parete, poi viene trascinata gradualmente fino a ruotare alla stessa velocità del secchio. Se il secchio viene fermato, l'acqua continua a ruotare per un po'.</p>
       </div>
       <div class="top-actions">
-        <div class="pill">Vista: <b>laterale + dall'alto</b></div>
+        <button class="btn" id="toggleControls" data-active="true">Controlli</button>
+        <button class="btn" id="toggleTop" data-active="true">Vista dall'alto</button>
       </div>
     </div>
 
-    <div class="main">
-      <div class="panel">
+    <div class="main" id="mainGrid">
+      <div class="panel" id="panelControls">
         <h2 class="panel-title">Controlli</h2>
 
         <div class="control">
@@ -144,6 +149,15 @@
           </div>
           <input type="range" id="tau" min="1" max="10" step="0.5" value="4" />
           <div class="hint">Rappresenta l'attrito/viscosità: più è alto, più l'acqua impiega a seguire il secchio.</div>
+        </div>
+
+        <div class="control">
+          <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:13px; font-weight:800; color:#344a6a;">
+            <input type="checkbox" id="advancedMode" style="width:18px; height:18px; margin-top:1px; accent-color:#2aa79b;">
+            <span>Simulazione avanzata
+              <span style="display:block; margin-top:4px; font-size:11px; font-weight:600; color:#8293aa; line-height:1.45;">L'acqua ruota più velocemente vicino alla parete del secchio e più lentamente verso il centro.</span>
+            </span>
+          </label>
         </div>
 
         <div class="btn-row">
@@ -174,81 +188,47 @@
       </div>
 
       <div class="viz">
-        <div class="viz-card">
-          <div class="viz-head">
-            <h3 class="viz-title">Vista laterale</h3>
-            <div class="viz-note">superficie dell'acqua</div>
-          </div>
-          <div class="canvas-wrap">
-            <canvas id="sideCanvas" width="900" height="620"></canvas>
-          </div>
-          <div class="legend">
-            <div class="leg"><span class="sw" style="background:#9aa3b1"></span>Secchio</div>
-            <div class="leg"><span class="sw" style="background:#6bbde8"></span>Acqua</div>
-            <div class="leg"><span class="sw line" style="background:#2aa79b"></span>Superficie (si incurva con la rotazione)</div>
-          </div>
-        </div>
-
-        <div class="viz-card">
+        <div class="viz-card" id="panelTop">
           <div class="viz-head">
             <h3 class="viz-title">Vista dall'alto</h3>
-            <div class="viz-note">particelle per vedere il moto</div>
+            <div class="viz-note" id="topNote">particelle per vedere il moto</div>
           </div>
           <div class="canvas-wrap">
-            <canvas id="topCanvas" width="900" height="620"></canvas>
+            <canvas id="topCanvas" width="1000" height="700"></canvas>
           </div>
           <div class="legend">
             <div class="leg"><span class="sw line" style="background:#e07a5f"></span>Riferimento sul secchio</div>
             <div class="leg"><span class="sw line" style="background:#2f8fd6"></span>Particelle nell'acqua</div>
           </div>
         </div>
-
-        <div class="viz-card wide">
-          <div class="viz-head">
-            <h3 class="viz-title">Velocità nel tempo</h3>
-            <div class="viz-note">il ritardo dell'acqua rispetto al secchio</div>
-          </div>
-          <div class="canvas-wrap">
-            <canvas id="graphCanvas" width="1400" height="420"></canvas>
-          </div>
-          <div class="legend">
-            <div class="leg"><span class="sw line" style="background:#e07a5f"></span>Secchio (ω secchio)</div>
-            <div class="leg"><span class="sw line" style="background:#2f8fd6"></span>Acqua (ω acqua)</div>
-          </div>
-        </div>
       </div>
     </div>
 
-    <div class="note-box">
-      <b>Cosa osservare:</b> all'avvio il secchio ruota ma l'acqua resta quasi ferma (momento angolare iniziale nullo) perché l'attrito è modesto; dopo alcuni secondi l'attrito trascina l'acqua e le due velocità si allineano. Fermando il secchio, l'acqua continua a ruotare: il moto relativo secchio–acqua si inverte rispetto alla fase di avvio. La superficie dell'acqua, durante la rotazione, si incurva assumendo una forma a paraboloide.
-    </div>
+
   </div>
   <script>
-    const side = document.getElementById('sideCanvas');
     const topc = document.getElementById('topCanvas');
-    const graph = document.getElementById('graphCanvas');
-    const sctx = side.getContext('2d');
     const tctx = topc.getContext('2d');
-    const gctx = graph.getContext('2d');
 
     const targetRpmEl = document.getElementById('targetRpm');
     const tauEl = document.getElementById('tau');
+    const advancedEl = document.getElementById('advancedMode');
 
     const state = {
-      // rpm
       targetRpm: 0,
       bucketRpm: 0,
-      waterRpm: 0,
-      // angles (radians) for drawing
+      waterRpm: 0,      // media (usata per indicatori)
       bucketAngle: 0,
-      waterAngle: 0,
-      // physics
-      tau: 4.0,          // s, water response time
-      bucketTau: 0.6,    // s, bucket responds to target (rope/motor)
+      waterAngle: 0,    // media
+      tau: 4.0,
+      bucketTau: 0.6,
       lastTs: null,
-      history: [],       // {t, bucketRpm, waterRpm}
       t: 0,
-      maxHist: 30
+      advanced: false,
+      // simulazione avanzata: anelli concentrici (0 = centro, n-1 = vicino alla parete)
+      ringCount: 8,
+      ringRpms: Array(8).fill(0),
+      ringAngles: Array(8).fill(0)
     };
 
     function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
@@ -260,13 +240,13 @@
       const pct=((val-min)/(max-min))*100;
       input.style.setProperty('--pct', pct+'%');
     }
-
     function syncControls(){
       document.getElementById('targetVal').textContent = fmt(+targetRpmEl.value,0) + ' giri/min';
       document.getElementById('tauVal').textContent = fmt(+tauEl.value,1) + ' s';
       setRangeFill(targetRpmEl);
       setRangeFill(tauEl);
     }
+    function rpmToRadS(rpm){ return rpm * Math.PI * 2 / 60; }
 
     targetRpmEl.addEventListener('input', ()=>{
       state.targetRpm = +targetRpmEl.value;
@@ -276,9 +256,25 @@
       state.tau = +tauEl.value;
       syncControls();
     });
+    advancedEl.addEventListener('change', ()=>{
+      state.advanced = advancedEl.checked;
+      document.getElementById('topNote').textContent = state.advanced
+        ? 'velocità dell\'acqua maggiore vicino alla parete, minore al centro'
+        : 'particelle per vedere il moto';
+      // quando si attiva, inizializza gli anelli alla velocità media corrente
+      if (state.advanced){
+        for(let i=0;i<state.ringCount;i++){
+          state.ringRpms[i] = state.waterRpm;
+          state.ringAngles[i] = state.waterAngle;
+        }
+      } else {
+        // tornando semplice, mantieni media coerente
+        state.waterRpm = avgRingRpm();
+        state.waterAngle = avgRingAngle();
+      }
+    });
 
     document.getElementById('btnSpin').addEventListener('click', ()=>{
-      // applica la velocità scelta (se a zero, usa 40 come avvio di default)
       let v = +targetRpmEl.value;
       if (Math.abs(v) < 0.5) { v = 40; targetRpmEl.value = 40; syncControls(); }
       state.targetRpm = v;
@@ -295,273 +291,63 @@
       state.bucketAngle = 0;
       state.waterAngle = 0;
       state.t = 0;
-      state.history = [];
+      state.ringRpms = Array(state.ringCount).fill(0);
+      state.ringAngles = Array(state.ringCount).fill(0);
       targetRpmEl.value = 0;
       tauEl.value = 4;
       state.tau = 4;
+      advancedEl.checked = false;
+      state.advanced = false;
+      document.getElementById('topNote').textContent = 'particelle per vedere il moto';
       syncControls();
     });
 
-    function rpmToRadS(rpm){ return rpm * Math.PI * 2 / 60; }
+    function avgRingRpm(){
+      let s=0; for(let i=0;i<state.ringCount;i++) s+=state.ringRpms[i]; return s/state.ringCount;
+    }
+    function avgRingAngle(){
+      let s=0; for(let i=0;i<state.ringCount;i++) s+=state.ringAngles[i]; return s/state.ringCount;
+    }
 
     function step(dt){
-      // bucket follows target with a short lag (rope twist / inertia of bucket)
       const bTau = state.bucketTau;
       state.bucketRpm += (state.targetRpm - state.bucketRpm) * (1 - Math.exp(-dt / bTau));
-
-      // water follows bucket with slower lag (viscous drag at wall propagates inward)
-      const wTau = Math.max(0.2, state.tau);
-      state.waterRpm += (state.bucketRpm - state.waterRpm) * (1 - Math.exp(-dt / wTau));
-
       state.bucketAngle += rpmToRadS(state.bucketRpm) * dt;
-      state.waterAngle += rpmToRadS(state.waterRpm) * dt;
+
+      const baseTau = Math.max(0.2, state.tau);
+      if (!state.advanced){
+        state.waterRpm += (state.bucketRpm - state.waterRpm) * (1 - Math.exp(-dt / baseTau));
+        state.waterAngle += rpmToRadS(state.waterRpm) * dt;
+        // mantieni gli anelli sincronizzati (utile se si riattiva avanzata)
+        for(let i=0;i<state.ringCount;i++){ state.ringRpms[i]=state.waterRpm; state.ringAngles[i]=state.waterAngle; }
+      } else {
+        const n = state.ringCount;
+        const newRpms = state.ringRpms.slice();
+        for(let i=0;i<n;i++){
+          const rNorm = (i + 0.5) / n; // 0 vicino centro, 1 vicino parete
+          // attrito con la parete: forte all'esterno, debole all'interno
+          const wallCoupling = Math.pow(rNorm, 1.7);
+          const wallTau = baseTau / (0.25 + 1.75 * wallCoupling);
+          const towardBucket = (state.bucketRpm - state.ringRpms[i]) * (1 - Math.exp(-dt / wallTau));
+
+          // diffusione viscosa tra anelli adiacenti (trascina verso interno/esterno)
+          let diffuse = 0;
+          const viscTau = baseTau * 0.9;
+          const k = (1 - Math.exp(-dt / viscTau)) * 0.35;
+          if (i < n-1) diffuse += (state.ringRpms[i+1] - state.ringRpms[i]) * k;
+          if (i > 0)   diffuse += (state.ringRpms[i-1] - state.ringRpms[i]) * k;
+
+          newRpms[i] = state.ringRpms[i] + towardBucket + diffuse;
+        }
+        state.ringRpms = newRpms;
+        for(let i=0;i<n;i++){
+          state.ringAngles[i] += rpmToRadS(state.ringRpms[i]) * dt;
+        }
+        state.waterRpm = avgRingRpm();
+        state.waterAngle = avgRingAngle();
+      }
 
       state.t += dt;
-      state.history.push({t: state.t, bucketRpm: state.bucketRpm, waterRpm: state.waterRpm});
-      // keep last maxHist seconds
-      const tMin = state.t - state.maxHist;
-      while(state.history.length > 2 && state.history[1].t < tMin) state.history.shift();
-    }
-    function drawSide(){
-      const w = side.width, h = side.height;
-      sctx.clearRect(0,0,w,h);
-
-      // background
-      const bg = sctx.createLinearGradient(0,0,0,h);
-      bg.addColorStop(0,'#fbfdff'); bg.addColorStop(1,'#edf3fb');
-      sctx.fillStyle = bg; sctx.fillRect(0,0,w,h);
-
-      const cx = w/2;
-      const topY = 190;
-      const botY = 500;
-      const rimHalf = 210;
-      const botHalf = 170;
-      const wall = 10;
-      const waterTopStill = 250; // y of flat water surface
-      const innerLeftX = (r) => cx - (botHalf + (rimHalf-botHalf) * ((r - botY)/(topY-botY)));
-      const innerRightX = (r) => cx + (botHalf + (rimHalf-botHalf) * ((r - botY)/(topY-botY)));
-      const innerHalfAt = (y) => botHalf + (rimHalf-botHalf) * ((y - botY)/(topY-botY));
-
-      // rope / suspension
-      sctx.strokeStyle = '#9aa7ba';
-      sctx.lineWidth = 4;
-      sctx.lineCap = 'round';
-      // rope twists slightly based on bucket angle (visual)
-      const twist = Math.sin(state.bucketAngle) * 10;
-      sctx.beginPath();
-      sctx.moveTo(cx, 30);
-      sctx.quadraticCurveTo(cx + twist, 80, cx - twist*0.5, 130);
-      sctx.stroke();
-      // hook
-      sctx.strokeStyle = '#7f8b9c';
-      sctx.lineWidth = 5;
-      sctx.beginPath();
-      sctx.arc(cx - twist*0.5, 140, 10, Math.PI*1.2, Math.PI*2.1);
-      sctx.stroke();
-      // handle
-      sctx.strokeStyle = '#8a93a1';
-      sctx.lineWidth = 6;
-      sctx.beginPath();
-      sctx.moveTo(cx - rimHalf + 30, topY);
-      sctx.quadraticCurveTo(cx, 120, cx + rimHalf - 30, topY);
-      sctx.stroke();
-      // handle attachments
-      sctx.fillStyle = '#7f8b9c';
-      sctx.beginPath(); sctx.arc(cx - rimHalf + 30, topY, 6, 0, Math.PI*2); sctx.fill();
-      sctx.beginPath(); sctx.arc(cx + rimHalf - 30, topY, 6, 0, Math.PI*2); sctx.fill();
-
-      // bucket outer body
-      function bucketPath(inset){
-        const t = topY - inset*0.2;
-        const b = botY + inset*0.2;
-        const rh = rimHalf - inset;
-        const bh = botHalf - inset*0.7;
-        sctx.beginPath();
-        sctx.moveTo(cx - rh, t);
-        sctx.lineTo(cx - bh, b);
-        sctx.quadraticCurveTo(cx, b + 18 - inset*0.2, cx + bh, b);
-        sctx.lineTo(cx + rh, t);
-        sctx.closePath();
-      }
-
-      // outer bucket
-      bucketPath(0);
-      const metal = sctx.createLinearGradient(cx-rimHalf,0,cx+rimHalf,0);
-      metal.addColorStop(0,'#8a939f');
-      metal.addColorStop(0.25,'#b3bcc7');
-      metal.addColorStop(0.5,'#9aa3ae');
-      metal.addColorStop(0.75,'#b8c0ca');
-      metal.addColorStop(1,'#848d99');
-      sctx.fillStyle = metal;
-      sctx.fill();
-
-      // inner wall (cavity)
-      bucketPath(wall);
-      sctx.fillStyle = '#dbe4ee';
-      sctx.fill();
-
-      // water
-      const Rm = 0.12; // m
-      const g = 9.81;
-      const omega = Math.abs(rpmToRadS(state.waterRpm));
-      // max rise at wall relative to still: omega^2*R^2/(2g), center drop: omega^2*R^2/(4g)
-      const maxRiseM = (omega*omega * Rm*Rm) / (2*g);
-      const centerDropM = maxRiseM / 2;
-      const pxPerM = 950; // visual scale
-      const risePx = clamp(maxRiseM * pxPerM, 0, 90);
-      const dropPx = clamp(centerDropM * pxPerM, 0, 45);
-
-      // water limits inside bucket
-      const waterLeft = cx - innerHalfAt(waterTopStill) + 2;
-      const waterRight = cx + innerHalfAt(waterTopStill) - 2;
-      const waterBotY = botY - 6;
-      const waterBotHalf = innerHalfAt(waterBotY) - 2;
-
-      // clip to inner bucket
-      sctx.save();
-      bucketPath(wall+1);
-      sctx.clip();
-
-      // draw water body using parabolic top
-      sctx.beginPath();
-      const steps = 80;
-      // top surface left to right
-      for(let i=0;i<=steps;i++){
-        const t = i/steps;
-        const x = (cx - (innerHalfAt(waterTopStill)-3)) + t * (2*(innerHalfAt(waterTopStill)-3));
-        const rNorm = (x - cx) / (innerHalfAt(waterTopStill)-3); // -1..1
-        const ySurf = (waterTopStill + dropPx) - (risePx + dropPx) * (rNorm*rNorm);
-        if(i===0) sctx.moveTo(x, ySurf);
-        else sctx.lineTo(x, ySurf);
-      }
-      // down right wall to bottom, along bottom, up left wall
-      sctx.lineTo(cx + waterBotHalf, waterBotY);
-      sctx.quadraticCurveTo(cx, waterBotY + 14, cx - waterBotHalf, waterBotY);
-      sctx.closePath();
-
-      const waterGrad = sctx.createLinearGradient(0, waterTopStill-60, 0, waterBotY+20);
-      waterGrad.addColorStop(0, '#8fd3f2');
-      waterGrad.addColorStop(0.35, '#5eb7e5');
-      waterGrad.addColorStop(1, '#2f86c2');
-      sctx.fillStyle = waterGrad;
-      sctx.fill();
-
-      // surface highlight line
-      sctx.beginPath();
-      for(let i=0;i<=steps;i++){
-        const t = i/steps;
-        const x = (cx - (innerHalfAt(waterTopStill)-3)) + t * (2*(innerHalfAt(waterTopStill)-3));
-        const rNorm = (x - cx) / (innerHalfAt(waterTopStill)-3);
-        const ySurf = (waterTopStill + dropPx) - (risePx + dropPx) * (rNorm*rNorm);
-        if(i===0) sctx.moveTo(x, ySurf);
-        else sctx.lineTo(x, ySurf);
-      }
-      sctx.strokeStyle = 'rgba(220,245,255,0.95)';
-      sctx.lineWidth = 3;
-      sctx.stroke();
-
-      // subtle inner surface shading
-      sctx.beginPath();
-      for(let i=0;i<=steps;i++){
-        const t = i/steps;
-        const x = (cx - (innerHalfAt(waterTopStill)-3)) + t * (2*(innerHalfAt(waterTopStill)-3));
-        const rNorm = (x - cx) / (innerHalfAt(waterTopStill)-3);
-        const ySurf = (waterTopStill + dropPx) - (risePx + dropPx) * (rNorm*rNorm) + 5;
-        if(i===0) sctx.moveTo(x, ySurf);
-        else sctx.lineTo(x, ySurf);
-      }
-      sctx.strokeStyle = 'rgba(255,255,255,0.25)';
-      sctx.lineWidth = 6;
-      sctx.stroke();
-
-      // bubbles / flow hints in water (move with water angle)
-      sctx.fillStyle = 'rgba(255,255,255,0.25)';
-      for(let i=0;i<8;i++){
-        const a = state.waterAngle * 0.8 + i * Math.PI*2/8;
-        const rr = 35 + (i%3)*45;
-        const px = cx + Math.cos(a) * rr * 0.9;
-        const py = 360 + Math.sin(a*1.3) * 55 + (i%2)*18;
-        const rNorm = (px-cx)/(innerHalfAt(py)-6);
-        const ySurf = (waterTopStill + dropPx) - (risePx + dropPx) * (rNorm*rNorm);
-        if (py > ySurf + 12 && py < waterBotY - 10 && Math.abs(px-cx) < innerHalfAt(py)-12){
-          sctx.beginPath(); sctx.arc(px, py, 4 + (i%3), 0, Math.PI*2); sctx.fill();
-        }
-      }
-
-      sctx.restore();
-
-      // bucket rim (front ellipse)
-      sctx.strokeStyle = '#7b8593';
-      sctx.lineWidth = 3;
-      sctx.beginPath();
-      sctx.ellipse(cx, topY, rimHalf, 18, 0, 0, Math.PI*2);
-      sctx.stroke();
-      // inner rim
-      sctx.strokeStyle = '#aeb8c5';
-      sctx.lineWidth = 2;
-      sctx.beginPath();
-      sctx.ellipse(cx, topY, rimHalf-wall, 13, 0, 0, Math.PI*2);
-      sctx.stroke();
-
-      // bucket outline front
-      sctx.strokeStyle = 'rgba(60,70,85,0.35)';
-      sctx.lineWidth = 2;
-      bucketPath(0);
-      sctx.stroke();
-
-      // rotation arrow around bucket (shows bucket direction/speed)
-      drawRotationArrow(sctx, cx, 548, 120, state.bucketRpm, '#e07a5f', 'secchio');
-
-      // annotation
-      sctx.fillStyle = '#6f8099';
-      sctx.font = '700 22px Manrope, sans-serif';
-      sctx.textAlign = 'center';
-      if (Math.abs(state.waterRpm) > 1){
-        sctx.fillText('superficie curva per la rotazione', cx, 585);
-      } else {
-        sctx.fillText('superficie piatta (acqua ferma)', cx, 585);
-      }
-    }
-    function drawRotationArrow(ctx, cx, cy, radius, rpm, color, label){
-      const mag = Math.abs(rpm);
-      if (mag < 0.5) {
-        ctx.fillStyle = '#9aa8be';
-        ctx.font = '700 14px Manrope, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label + ': fermo', cx, cy+5);
-        return;
-      }
-      const dir = Math.sign(rpm); // positive = CCW visually? we'll use consistently
-      // draw arc arrow
-      const sweep = clamp(mag / 80, 0.18, 0.42) * Math.PI * 2;
-      const start = -Math.PI/2 - sweep/2;
-      const end = -Math.PI/2 + sweep/2;
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      if (dir > 0) ctx.arc(cx, cy, radius, start, end);
-      else ctx.arc(cx, cy, radius, end, start, true);
-      ctx.stroke();
-      // arrowhead
-      const a = dir > 0 ? end : start;
-      const ax = cx + Math.cos(a) * radius;
-      const ay = cy + Math.sin(a) * radius;
-      const tangent = a + (dir > 0 ? Math.PI/2 : -Math.PI/2);
-      const ah = 12;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(ax + Math.cos(tangent)*ah, ay + Math.sin(tangent)*ah);
-      ctx.lineTo(ax + Math.cos(tangent+2.5)*ah*0.8, ay + Math.sin(tangent+2.5)*ah*0.8);
-      ctx.lineTo(ax + Math.cos(tangent-2.5)*ah*0.8, ay + Math.sin(tangent-2.5)*ah*0.8);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = color;
-      ctx.font = '800 14px Manrope, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(label, cx, cy+5);
-      ctx.restore();
     }
 
     function drawTop(){
@@ -572,73 +358,78 @@
       tctx.fillStyle = bg; tctx.fillRect(0,0,w,h);
 
       const cx = w/2, cy = h/2 + 10;
-      const R = 235;
+      const R = 270;
       const innerR = R - 18;
 
-      // shadow
+      // ombra
       tctx.fillStyle = 'rgba(50,70,100,0.08)';
-      tctx.beginPath(); tctx.ellipse(cx, cy+R+28, R*0.95, 26, 0, 0, Math.PI*2); tctx.fill();
+      tctx.beginPath(); tctx.ellipse(cx, cy+R+30, R*0.95, 28, 0, 0, Math.PI*2); tctx.fill();
 
-      // bucket outer
-      const metal = tctx.createRadialGradient(cx-60, cy-70, 40, cx, cy, R+10);
+      // secchio esterno
+      const metal = tctx.createRadialGradient(cx-70, cy-80, 50, cx, cy, R+10);
       metal.addColorStop(0,'#c2cad4'); metal.addColorStop(1,'#848d99');
       tctx.fillStyle = metal;
       tctx.beginPath(); tctx.arc(cx, cy, R, 0, Math.PI*2); tctx.fill();
 
-      // inner wall
+      // parete interna
       tctx.fillStyle = '#dce5ef';
       tctx.beginPath(); tctx.arc(cx, cy, innerR, 0, Math.PI*2); tctx.fill();
 
-      // water
+      // acqua
       const waterR = innerR - 6;
-      const wg = tctx.createRadialGradient(cx - 40, cy - 50, 20, cx, cy, waterR);
+      const wg = tctx.createRadialGradient(cx - 45, cy - 55, 20, cx, cy, waterR);
       wg.addColorStop(0,'#a7dcf5');
       wg.addColorStop(0.5,'#63bceb');
       wg.addColorStop(1,'#348ccc');
       tctx.fillStyle = wg;
       tctx.beginPath(); tctx.arc(cx, cy, waterR, 0, Math.PI*2); tctx.fill();
 
-      // water surface sheen / rotation pattern
       tctx.save();
       tctx.beginPath(); tctx.arc(cx, cy, waterR, 0, Math.PI*2); tctx.clip();
 
-      // circular ripples / shear lines that rotate with water
-      tctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      // cerchi di riferimento
+      tctx.strokeStyle = 'rgba(255,255,255,0.20)';
       tctx.lineWidth = 2;
-      for(let r=45; r<waterR; r+=38){
+      for(let r=50; r<waterR; r+=42){
         tctx.beginPath(); tctx.arc(cx, cy, r, 0, Math.PI*2); tctx.stroke();
       }
 
-      // particles on water (show water motion)
-      const particleCount = 28;
-      for(let i=0;i<particleCount;i++){
-        const ring = 0.28 + 0.68 * ((i % 5) / 4);
-        const baseA = (Math.floor(i/5) * (Math.PI*2/6)) + (i%5)*0.12;
-        const a = baseA + state.waterAngle * (0.85 + ring*0.1); // mostly rigid rotation
-        const r = ring * (waterR - 18);
-        const x = cx + Math.cos(a) * r;
-        const y = cy + Math.sin(a) * r;
-        // small streak in direction of motion
-        const dir = a + Math.PI/2 * Math.sign(state.waterRpm || 1);
-        const streak = clamp(Math.abs(state.waterRpm) * 0.25, 0, 10);
-        tctx.strokeStyle = 'rgba(236,249,255,0.85)';
-        tctx.lineWidth = 3;
-        tctx.lineCap = 'round';
-        tctx.beginPath();
-        tctx.moveTo(x - Math.cos(dir)*streak, y - Math.sin(dir)*streak);
-        tctx.lineTo(x + Math.cos(dir)*streak*0.3, y + Math.sin(dir)*streak*0.3);
-        tctx.stroke();
-        tctx.fillStyle = 'rgba(255,255,255,0.9)';
-        tctx.beginPath(); tctx.arc(x, y, 4.2, 0, Math.PI*2); tctx.fill();
+      // particelle acqua
+      const n = state.ringCount;
+      const ringsToDraw = 5;
+      const perRing = 7;
+      for(let ri=0; ri<ringsToDraw; ri++){
+        const ringNorm = 0.22 + 0.74 * (ri/(ringsToDraw-1)); // 0..1 raggio
+        const r = ringNorm * (waterR - 18);
+        // mappa ringNorm all'anello simulato
+        const simIndex = Math.min(n-1, Math.floor(ringNorm * n));
+        const angle = state.advanced ? state.ringAngles[simIndex] : state.waterAngle;
+        const speed = state.advanced ? state.ringRpms[simIndex] : state.waterRpm;
+        for(let j=0;j<perRing;j++){
+          const baseA = (j * (Math.PI*2/perRing)) + ri*0.17;
+          const a = baseA + angle * (0.85 + ringNorm*0.08);
+          const x = cx + Math.cos(a) * r;
+          const y = cy + Math.sin(a) * r;
+          const dir = a + Math.PI/2 * Math.sign(speed || 1);
+          const streak = clamp(Math.abs(speed) * 0.22, 0, 12);
+          tctx.strokeStyle = 'rgba(236,249,255,0.88)';
+          tctx.lineWidth = 3;
+          tctx.lineCap = 'round';
+          tctx.beginPath();
+          tctx.moveTo(x - Math.cos(dir)*streak, y - Math.sin(dir)*streak);
+          tctx.lineTo(x + Math.cos(dir)*streak*0.3, y + Math.sin(dir)*streak*0.3);
+          tctx.stroke();
+          tctx.fillStyle = 'rgba(255,255,255,0.92)';
+          tctx.beginPath(); tctx.arc(x, y, 4.4, 0, Math.PI*2); tctx.fill();
+        }
       }
 
-      // center foam / vortex hint
+      // centro
       tctx.fillStyle = 'rgba(255,255,255,0.25)';
       tctx.beginPath(); tctx.arc(cx, cy, 14, 0, Math.PI*2); tctx.fill();
-
       tctx.restore();
 
-      // bucket rim
+      // bordo secchio
       tctx.strokeStyle = '#7f8997';
       tctx.lineWidth = 5;
       tctx.beginPath(); tctx.arc(cx, cy, R, 0, Math.PI*2); tctx.stroke();
@@ -646,67 +437,58 @@
       tctx.lineWidth = 2;
       tctx.beginPath(); tctx.arc(cx, cy, innerR, 0, Math.PI*2); tctx.stroke();
 
-      // bucket reference marker (attached to bucket) - a visible tab/mark on rim
+      // riferimento sul secchio
       function drawBucketMarker(angle, color){
         const a = angle;
         const x1 = cx + Math.cos(a) * (innerR + 2);
         const y1 = cy + Math.sin(a) * (innerR + 2);
         const x2 = cx + Math.cos(a) * (R - 2);
         const y2 = cy + Math.sin(a) * (R - 2);
-        tctx.strokeStyle = color;
-        tctx.lineWidth = 10;
-        tctx.lineCap = 'butt';
+        tctx.strokeStyle = color; tctx.lineWidth = 10; tctx.lineCap = 'butt';
         tctx.beginPath(); tctx.moveTo(x1,y1); tctx.lineTo(x2,y2); tctx.stroke();
-        // inner pointer
-        const x3 = cx + Math.cos(a) * (innerR - 18);
-        const y3 = cy + Math.sin(a) * (innerR - 18);
+        const x3 = cx + Math.cos(a) * (innerR - 20);
+        const y3 = cy + Math.sin(a) * (innerR - 20);
         const x4 = cx + Math.cos(a) * (innerR - 2);
         const y4 = cy + Math.sin(a) * (innerR - 2);
-        tctx.strokeStyle = color;
         tctx.lineWidth = 4;
         tctx.beginPath(); tctx.moveTo(x3,y3); tctx.lineTo(x4,y4); tctx.stroke();
       }
       drawBucketMarker(state.bucketAngle - Math.PI/2, '#e07a5f');
       drawBucketMarker(state.bucketAngle + Math.PI/2, '#e07a5f');
 
-      // arrows indicating velocities
-      drawTopArrow(cx, cy, R + 48, state.bucketRpm, '#e07a5f', 'secchio');
-      drawTopArrow(cx, cy, waterR * 0.55, state.waterRpm, '#2f8fd6', 'acqua');
+      // frecce velocità
+      drawTopArrow(cx, cy, R + 50, state.bucketRpm, '#e07a5f', 'secchio');
+      const waterSpeedLabel = state.advanced ? state.waterRpm : state.waterRpm;
+      drawTopArrow(cx, cy, waterR * 0.55, waterSpeedLabel, '#2f8fd6', state.advanced ? 'acqua (media)' : 'acqua');
 
-      // labels
-      tctx.fillStyle = '#5f7390';
-      tctx.font = '700 18px Manrope, sans-serif';
-      tctx.textAlign = 'center';
-      tctx.fillText('riferimento sul secchio (arancione)', cx, h - 28);
+      if (state.advanced){
+        // piccola legenda interna velocità radiale
+        tctx.fillStyle = '#5f7390';
+        tctx.font = '700 14px Manrope, sans-serif';
+        tctx.textAlign = 'center';
+        tctx.fillText('velocità acqua: maggiore al bordo, minore al centro', cx, h - 24);
+      }
     }
 
     function drawTopArrow(cx, cy, radius, rpm, color, name){
       const mag = Math.abs(rpm);
       if (mag < 0.5) return;
-      const dir = Math.sign(rpm); // + CCW in math, but canvas y down; we'll map consistently
-      // In our angle integration positive rpm increases angle; on canvas that goes clockwise visually because y down.
-      // We'll draw arrow in the same visual direction as motion.
-      const visualDir = dir; // clockwise on screen for positive
+      const dir = Math.sign(rpm);
+      const visualDir = dir; // angolo cresce => orario sul canvas
       const span = clamp(mag/80, 0.18, 0.38) * Math.PI * 2;
-      // place arrow at top side
       const mid = -Math.PI/2;
       const a1 = mid - span/2;
       const a2 = mid + span/2;
       tctx.save();
       tctx.strokeStyle = color;
-      tctx.lineWidth = name === 'secchio' ? 4 : 5;
+      tctx.lineWidth = name.indexOf('acqua') >= 0 ? 5 : 4;
       tctx.lineCap = 'round';
-      tctx.setLineDash(name === 'acqua' ? [] : [10,7]);
+      tctx.setLineDash(name.indexOf('secchio') >= 0 ? [10,7] : []);
       tctx.beginPath();
-      // draw in direction of motion
-      if (visualDir > 0){
-        tctx.arc(cx, cy, radius, a1, a2);
-      } else {
-        tctx.arc(cx, cy, radius, a2, a1, true);
-      }
+      if (visualDir > 0) tctx.arc(cx, cy, radius, a1, a2);
+      else tctx.arc(cx, cy, radius, a2, a1, true);
       tctx.stroke();
       tctx.setLineDash([]);
-
       const tipA = visualDir > 0 ? a2 : a1;
       const tx = cx + Math.cos(tipA) * radius;
       const ty = cy + Math.sin(tipA) * radius;
@@ -719,8 +501,6 @@
       tctx.lineTo(tx + Math.cos(tangent-2.6)*ah*0.8, ty + Math.sin(tangent-2.6)*ah*0.8);
       tctx.closePath();
       tctx.fill();
-
-      // label
       const lx = cx + Math.cos(mid) * radius;
       const ly = cy + Math.sin(mid) * radius - 10;
       tctx.fillStyle = color;
@@ -729,141 +509,7 @@
       tctx.fillText(name, lx, ly);
       tctx.restore();
     }
-    function drawGraph(){
-      const w = graph.width, h = graph.height;
-      gctx.clearRect(0,0,w,h);
-      const bg = gctx.createLinearGradient(0,0,0,h);
-      bg.addColorStop(0,'#fbfdff'); bg.addColorStop(1,'#f0f5fd');
-      gctx.fillStyle = bg; gctx.fillRect(0,0,w,h);
 
-      const mg = {l:80, r:30, t:24, b:50};
-      const pw = w - mg.l - mg.r;
-      const ph = h - mg.t - mg.b;
-
-      // determine y range
-      let maxAbs = 50;
-      for(const p of state.history){
-        maxAbs = Math.max(maxAbs, Math.abs(p.bucketRpm), Math.abs(p.waterRpm), Math.abs(state.targetRpm));
-      }
-      maxAbs = Math.ceil(maxAbs/20)*20;
-      maxAbs = clamp(maxAbs, 40, 120);
-      const yMin = -maxAbs, yMax = maxAbs;
-
-      const tEnd = state.t;
-      const tStart = Math.max(0, state.t - state.maxHist);
-      const tSpan = Math.max(5, tEnd - tStart);
-
-      const xTo = (t)=> mg.l + ((t - tStart) / tSpan) * pw;
-      const yTo = (v)=> mg.t + ph - ((v - yMin) / (yMax - yMin)) * ph;
-
-      // grid
-      gctx.strokeStyle = '#dbe4f3';
-      gctx.lineWidth = 1;
-      gctx.fillStyle = '#7c8ea9';
-      gctx.font = '700 14px Manrope, sans-serif';
-      gctx.textAlign = 'center';
-      const tStep = 5;
-      const tGridStart = Math.ceil(tStart / tStep) * tStep;
-      for(let tt = tGridStart; tt <= tEnd + 0.001; tt += tStep){
-        const X = xTo(tt);
-        gctx.beginPath(); gctx.moveTo(X, mg.t); gctx.lineTo(X, mg.t+ph); gctx.stroke();
-        gctx.fillText(fmt(tt,0)+' s', X, mg.t+ph+24);
-      }
-      gctx.textAlign = 'right';
-      const yStep = maxAbs/2;
-      for(let v = yMin; v <= yMax + 0.001; v += yStep){
-        const Y = yTo(v);
-        gctx.beginPath(); gctx.moveTo(mg.l, Y); gctx.lineTo(mg.l+pw, Y); gctx.stroke();
-        gctx.fillText(fmt(v,0), mg.l-10, Y+5);
-      }
-
-      // axes
-      gctx.strokeStyle = '#7f95b8';
-      gctx.lineWidth = 1.8;
-      gctx.beginPath(); gctx.moveTo(mg.l, mg.t); gctx.lineTo(mg.l, mg.t+ph); gctx.lineTo(mg.l+pw, mg.t+ph); gctx.stroke();
-
-      // zero line
-      gctx.strokeStyle = '#9aaecd';
-      gctx.lineWidth = 1.2;
-      gctx.setLineDash([6,5]);
-      gctx.beginPath(); gctx.moveTo(mg.l, yTo(0)); gctx.lineTo(mg.l+pw, yTo(0)); gctx.stroke();
-      gctx.setLineDash([]);
-
-      // labels
-      gctx.save();
-      gctx.fillStyle = '#607595';
-      gctx.font = '800 14px Manrope, sans-serif';
-      gctx.translate(20, mg.t + ph/2);
-      gctx.rotate(-Math.PI/2);
-      gctx.textAlign = 'center';
-      gctx.fillText('giri/min', 0, 0);
-      gctx.restore();
-      gctx.fillStyle = '#607595';
-      gctx.font = '800 14px Manrope, sans-serif';
-      gctx.textAlign = 'center';
-      gctx.fillText('tempo (s)', mg.l + pw/2, h-6);
-
-      if (state.history.length < 2) return;
-
-      function drawLine(key, color, dash){
-        gctx.save();
-        gctx.strokeStyle = color;
-        gctx.lineWidth = 3.2;
-        gctx.lineJoin = 'round';
-        gctx.lineCap = 'round';
-        if (dash) gctx.setLineDash(dash);
-        gctx.beginPath();
-        let started = false;
-        for(const p of state.history){
-          if (p.t < tStart) continue;
-          const X = xTo(p.t), Y = yTo(p[key]);
-          if(!started){ gctx.moveTo(X,Y); started=true; } else gctx.lineTo(X,Y);
-        }
-        gctx.stroke();
-        gctx.restore();
-      }
-
-      // target (faint)
-      gctx.save();
-      gctx.strokeStyle = 'rgba(224,122,95,0.25)';
-      gctx.lineWidth = 2;
-      gctx.setLineDash([6,5]);
-      gctx.beginPath();
-      gctx.moveTo(mg.l, yTo(state.history[0] ? state.history[state.history.length-1].bucketRpm : 0));
-      // draw target as step-like from history perspective: easier to draw current target as horizontal ref? no.
-      // Better: reconstruct target from slider changes is complex; instead draw constant target line at current target.
-      gctx.restore();
-
-      // draw current target as dotted reference
-      gctx.save();
-      gctx.strokeStyle = 'rgba(126,140,164,0.45)';
-      gctx.lineWidth = 1.5;
-      gctx.setLineDash([5,5]);
-      gctx.beginPath();
-      gctx.moveTo(mg.l, yTo(state.targetRpm));
-      gctx.lineTo(mg.l+pw, yTo(state.targetRpm));
-      gctx.stroke();
-      gctx.setLineDash([]);
-      gctx.fillStyle = '#8a97aa';
-      gctx.font = '700 12px Manrope, sans-serif';
-      gctx.textAlign = 'left';
-      gctx.fillText('obiettivo secchio', mg.l + 8, yTo(state.targetRpm) - 7);
-      gctx.restore();
-
-      drawLine('bucketRpm', '#e07a5f');
-      drawLine('waterRpm', '#2f8fd6');
-
-      // current points
-      const last = state.history[state.history.length-1];
-      function dot(val, color){
-        const X = xTo(last.t), Y = yTo(val);
-        gctx.fillStyle = color;
-        gctx.beginPath(); gctx.arc(X,Y,5,0,Math.PI*2); gctx.fill();
-        gctx.strokeStyle = '#fff'; gctx.lineWidth = 2; gctx.stroke();
-      }
-      dot(last.bucketRpm, '#e07a5f');
-      dot(last.waterRpm, '#2f8fd6');
-    }
     function updateStats(){
       const b = state.bucketRpm;
       const wv = state.waterRpm;
@@ -872,19 +518,15 @@
       document.getElementById('statWater').textContent = fmt(wv,1);
       document.getElementById('statRel').textContent = fmt(rel,1);
 
-      const relBox = document.getElementById('relBox');
       const relText = document.getElementById('relText');
       const relTag = document.getElementById('relTag');
-
-      const absB = Math.abs(b);
-      const absW = Math.abs(wv);
-      const absR = Math.abs(rel);
+      const absB = Math.abs(b), absW = Math.abs(wv), absR = Math.abs(rel);
 
       if (absB < 0.8 && absW < 0.8){
         relText.textContent = 'secchio e acqua fermi.';
         relTag.textContent = '—'; relTag.className = 'tag none';
       } else if (absR < 1.0) {
-        relText.textContent = 'acqua e secchio ruotano insieme (stessa velocità angolare).';
+        relText.textContent = 'acqua e secchio ruotano insieme (stessa velocità angolare media).';
         relTag.textContent = 'allineati'; relTag.className = 'tag same';
       } else if (absB > absW + 1.0 && Math.sign(b) === Math.sign(wv || b)) {
         relText.textContent = 'il secchio ruota più veloce dell\'acqua: l\'acqua resta indietro rispetto al secchio.';
@@ -901,24 +543,38 @@
       }
     }
 
+    // toggle pannelli
+    function setPanelVisible(panelId, btnId, visible){
+      const panel = document.getElementById(panelId);
+      const btn = document.getElementById(btnId);
+      panel.classList.toggle('hidden-panel', !visible);
+      btn.dataset.active = visible ? 'true' : 'false';
+      // se entrambi nascosti, lascia solo top-actions; layout
+      document.getElementById('mainGrid').classList.toggle('hide-controls', document.getElementById('panelControls').classList.contains('hidden-panel'));
+    }
+    document.getElementById('toggleControls').addEventListener('click', ()=>{
+      const p = document.getElementById('panelControls');
+      setPanelVisible('panelControls','toggleControls', p.classList.contains('hidden-panel'));
+    });
+    document.getElementById('toggleTop').addEventListener('click', ()=>{
+      const p = document.getElementById('panelTop');
+      setPanelVisible('panelTop','toggleTop', p.classList.contains('hidden-panel'));
+    });
+    // stile bottoni toggle
+    document.getElementById('toggleControls').classList.add('toggle');
+    document.getElementById('toggleTop').classList.add('toggle');
+
     function frame(ts){
       if (state.lastTs == null) state.lastTs = ts;
       const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
       state.lastTs = ts;
-
       step(dt);
-      drawSide();
       drawTop();
-      drawGraph();
       updateStats();
-
       requestAnimationFrame(frame);
     }
 
-    // init
     syncControls();
-    // seed history
-    for(let i=0;i<2;i++) state.history.push({t:0, bucketRpm:0, waterRpm:0});
     requestAnimationFrame(frame);
   </script>
 </body>
