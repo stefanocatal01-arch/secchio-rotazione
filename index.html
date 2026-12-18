@@ -21,8 +21,8 @@
         var(--bg);
       min-height:100vh;
     }
-    .page{max-width:1500px; margin:0 auto; padding:6px 16px 8px;}
-    .header{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:2px;}
+    .page{max-width:1560px; margin:0 auto; padding:14px 18px 14px;}
+    .header{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:32px;}
     h1{
       margin:0; font-size:46px; line-height:1.0; font-weight:800; letter-spacing:-.02em;
       background:linear-gradient(135deg,#2aa79b,#4a8bd6);
@@ -35,18 +35,18 @@
       font-size:13px; font-weight:700; color:#51627f; box-shadow:0 4px 10px rgba(34,52,84,.04);
     }
     .pill b{color:#223554;}
-    .main{display:grid; grid-template-columns:320px minmax(0,1fr); gap:14px; align-items:start;}
+    .main{display:grid; grid-template-columns:235px minmax(0,1fr); gap:22px; align-items:start;}
     .panel{
-      background:var(--panel); border:1px solid var(--panel-border); border-radius:22px;
-      box-shadow:var(--shadow); padding:14px; backdrop-filter: blur(6px);
+      background:var(--panel); border:1px solid var(--panel-border); border-radius:20px;
+      box-shadow:var(--shadow); padding:10px 10px; backdrop-filter: blur(6px);
     }
-    .panel-title{margin:0 0 10px; font-size:17px; font-weight:800; color:#203555; letter-spacing:-.01em;}
-    .control{margin-bottom:8px;}
+    .panel-title{margin:0 0 6px; font-size:14px; font-weight:800; color:#203555; letter-spacing:-.01em;}
+    .control{margin-bottom:5px;}
     .control:last-child{margin-bottom:0;}
-    .label-row{display:flex; justify-content:space-between; gap:10px; align-items:baseline; margin-bottom:6px;}
-    .label{font-size:13px; font-weight:800; color:#344a6a;}
-    .value{font-size:13px; font-weight:800; color:#1f7f86; font-variant-numeric:tabular-nums;}
-    .hint{margin-top:3px; font-size:10px; color:#8293aa; font-weight:600; line-height:1.35;}
+    .label-row{display:flex; justify-content:space-between; gap:6px; align-items:baseline; margin-bottom:3px;}
+    .label{font-size:11px; font-weight:800; color:#344a6a;}
+    .value{font-size:11px; font-weight:800; color:#1f7f86; font-variant-numeric:tabular-nums;}
+    .hint{margin-top:2px; font-size:9px; color:#8293aa; font-weight:600; line-height:1.25;}
     input[type="range"]{
       width:100%; -webkit-appearance:none; appearance:none; height:8px; border-radius:999px; outline:none;
       background:linear-gradient(90deg, #5c63d8 0%, #2aa79b var(--pct,50%), #d7e1ef var(--pct,50%), #d7e1ef 100%);
@@ -59,10 +59,10 @@
       width:20px; height:20px; border-radius:50%; background:#fff; border:3px solid #5c63d8;
       box-shadow:0 2px 8px rgba(40,60,100,.18); cursor:pointer;
     }
-    .btn-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;}
+    .btn-row{display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;}
     .btn{
       appearance:none; border:1px solid #cfd9e8; background:#fff; color:#35507a;
-      padding:9px 12px; border-radius:12px; font:inherit; font-size:12px; font-weight:800;
+      padding:7px 9px; border-radius:10px; font:inherit; font-size:11px; font-weight:800;
       cursor:pointer; transition:transform .06s, box-shadow .15s, background .15s;
       box-shadow:0 4px 10px rgba(34,52,84,.04);
     }
@@ -70,17 +70,17 @@
     .btn:active{transform:translateY(1px);}
     .btn.primary{background:linear-gradient(135deg,#2aa79b,#4a8bd6); color:#fff; border-color:transparent;}
     .btn.warn{background:#fff6f4; border-color:#f0d4cf; color:#c85d51;}
-    .btn.toggle{padding:9px 14px;}
+    .btn.toggle{padding:8px 12px;}
     .btn.toggle[data-active="true"]{background:#eaf8f5; border-color:#bfe3da; color:#1a7f79;}
     .btn.toggle[data-active="false"]{background:#f3f5f8; color:#8a97aa;}
     .hidden-panel{display:none !important;}
-    .stats{margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:8px;}
-    .stat{background:#f6f9fd; border:1px solid #e2e9f4; border-radius:14px; padding:10px;}
-    .stat-label{font-size:11px; font-weight:800; color:#7a8ba5; text-transform:uppercase; letter-spacing:.05em;}
-    .stat-val{margin-top:2px; font-size:17px; font-weight:800; color:#223554; font-variant-numeric:tabular-nums;}
-    .stat-val small{font-size:12px; color:#7a8ba5; font-weight:700; margin-left:3px;}
+    .stats{margin-top:6px; display:grid; grid-template-columns:1fr 1fr; gap:5px;}
+    .stat{background:#f6f9fd; border:1px solid #e2e9f4; border-radius:10px; padding:6px 7px;}
+    .stat-label{font-size:9px; font-weight:800; color:#7a8ba5; text-transform:uppercase; letter-spacing:.04em;}
+    .stat-val{margin-top:2px; font-size:15px; font-weight:800; color:#223554; font-variant-numeric:tabular-nums;}
+    .stat-val small{font-size:10px; color:#7a8ba5; font-weight:700; margin-left:2px;}
     .rel{
-      margin-top:6px; padding:7px 10px; border-radius:14px; font-size:11px; font-weight:700; line-height:1.4;
+      margin-top:6px; padding:6px 8px; border-radius:10px; font-size:10px; font-weight:700; line-height:1.3;
       border:1px solid #e2e9f4; background:#f6f9fd; color:#52657f;
     }
     .rel b{color:#1f2f4a;}
@@ -91,13 +91,13 @@
     .tag.opposite{background:#fff3e8; color:#d07a2f;}
     .tag.none{background:#eef2f7; color:#7a8ba5;}
 
-    .viz{display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr); gap:14px; align-items:start;}
+    .viz{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start;}
     .viz-card{
       background:var(--panel); border:1px solid var(--panel-border); border-radius:22px;
-      box-shadow:var(--shadow); padding:8px 10px; backdrop-filter: blur(6px); min-width:0;
+      box-shadow:var(--shadow); padding:12px 14px; backdrop-filter: blur(6px); min-width:0;
     }
-    .viz-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:4px;}
-    .viz-title{margin:0; font-size:15px; font-weight:800; color:#223554;}
+    .viz-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px;}
+    .viz-title{margin:0; font-size:17px; font-weight:800; color:#223554;}
     .viz-note{font-size:11px; font-weight:700; color:#7a8ba5;}
     .canvas-wrap{
       position:relative; width:100%; border-radius:16px; overflow:hidden;
@@ -109,15 +109,10 @@
     .leg{display:flex; align-items:center; gap:7px;}
     .sw{width:14px; height:14px; border-radius:4px; border:1px solid rgba(0,0,0,.06);}
     .sw.line{height:4px; border-radius:2px; width:18px;}
-    .note-box{
-      margin-top:16px; padding:14px 16px; border-radius:14px; background:#f6f9fd; border:1px solid #e2e9f4;
-      font-size:13px; color:#5a6d88; line-height:1.7; font-weight:600;
-    }
-    .note-box b{color:#2f4468;}
     .main.hide-controls{grid-template-columns:1fr;}
     .viz.single{grid-template-columns:1fr;}
     @media (max-width: 980px){ .viz{grid-template-columns:1fr;} }
-    @media (max-width: 1120px){ .main{grid-template-columns:1fr;} }
+    @media (max-width: 860px){ .main{grid-template-columns:1fr;} }
     @media (max-width: 640px){
       .page{padding:20px 14px 30px;} h1{font-size:26px;} .stats{grid-template-columns:1fr 1fr;}
     }
@@ -201,7 +196,7 @@
             <div class="viz-note" id="topNote">particelle per vedere il moto</div>
           </div>
           <div class="canvas-wrap">
-            <canvas id="topCanvas" width="520" height="150"></canvas>
+            <canvas id="topCanvas" width="820" height="660"></canvas>
           </div>
           <div class="legend">
             <div class="leg"><span class="sw line" style="background:#e07a5f"></span>Riferimento sul secchio</div>
@@ -215,7 +210,7 @@
             <div class="viz-note">ritardo acqua rispetto al secchio</div>
           </div>
           <div class="canvas-wrap">
-            <canvas id="graphCanvas" width="900" height="150"></canvas>
+            <canvas id="graphCanvas" width="980" height="660"></canvas>
           </div>
           <div class="legend">
             <div class="leg"><span class="sw line" style="background:#e07a5f"></span>Secchio (ω secchio)</div>
@@ -386,9 +381,10 @@
       bg.addColorStop(0,'#fbfdff'); bg.addColorStop(1,'#edf3fb');
       tctx.fillStyle = bg; tctx.fillRect(0,0,w,h);
 
-      const cx = w/2, cy = h/2 + 10;
-      const R = 270;
-      const innerR = R - 18;
+      const R = Math.min(w * 0.32, h * 0.36);
+      const cx = w/2;
+      const cy = h/2 + h*0.04;
+      const innerR = R - Math.max(12, R*0.065);
 
       // ombra
       tctx.fillStyle = 'rgba(50,70,100,0.08)';
@@ -486,7 +482,7 @@
       drawBucketMarker(state.bucketAngle + Math.PI/2, '#e07a5f');
 
       // frecce velocità
-      drawTopArrow(cx, cy, R + 50, state.bucketRpm, '#e07a5f', 'secchio');
+      drawTopArrow(cx, cy, R + Math.max(26, R*0.15), state.bucketRpm, '#e07a5f', 'secchio');
       const waterSpeedLabel = state.advanced ? state.waterRpm : state.waterRpm;
       drawTopArrow(cx, cy, waterR * 0.55, waterSpeedLabel, '#2f8fd6', state.advanced ? 'acqua (media)' : 'acqua');
 
@@ -495,7 +491,7 @@
         tctx.fillStyle = '#5f7390';
         tctx.font = '700 14px Manrope, sans-serif';
         tctx.textAlign = 'center';
-        tctx.fillText('velocità acqua: maggiore al bordo, minore al centro', cx, h - 24);
+        tctx.fillText('velocità acqua: maggiore al bordo, minore al centro', cx, h - 16);
       }
     }
 
