@@ -138,9 +138,9 @@
         <div class="control">
           <div class="label-row">
             <span class="label">Velocità del secchio (obiettivo)</span>
-            <span class="value" id="targetVal">15 giri/min</span>
+            <span class="value" id="targetVal">0 giri/min</span>
           </div>
-          <input type="range" id="targetRpm" min="-80" max="80" step="1" value="15" />
+          <input type="range" id="targetRpm" min="-80" max="80" step="1" value="0" />
           <div class="hint">Valori positivi o negativi = versi opposti di rotazione. Puoi rallentare, fermare o invertire.</div>
         </div>
 
@@ -233,7 +233,7 @@
     const advancedEl = document.getElementById('advancedMode');
 
     const state = {
-      targetRpm: 15,
+      targetRpm: 0,
       bucketRpm: 0,
       waterRpm: 0,      // media (usata per indicatori)
       bucketAngle: 0,
@@ -305,7 +305,7 @@
       syncControls();
     });
     document.getElementById('btnReset').addEventListener('click', ()=>{
-      state.targetRpm = 15;
+      state.targetRpm = 0;
       state.bucketRpm = 0;
       state.waterRpm = 0;
       state.bucketAngle = 0;
@@ -314,7 +314,7 @@
       state.history = [];
       state.ringRpms = Array(state.ringCount).fill(0);
       state.ringAngles = Array(state.ringCount).fill(0);
-      targetRpmEl.value = 15;
+      targetRpmEl.value = 0;
       tauEl.value = 4;
       state.tau = 4;
       advancedEl.checked = false;
@@ -462,21 +462,50 @@
       tctx.lineWidth = 2;
       tctx.beginPath(); tctx.arc(cx, cy, innerR, 0, Math.PI*2); tctx.stroke();
 
-      // riferimento sul secchio
+      // riferimento sul secchio + indicatore deformazione (moto relativo)
       function drawBucketMarker(angle, color){
-        const a = angle;
+        const a = angle; // direzione radiale verso l'esterno
+        // marker sulla parete
         const x1 = cx + Math.cos(a) * (innerR + 2);
         const y1 = cy + Math.sin(a) * (innerR + 2);
         const x2 = cx + Math.cos(a) * (R - 2);
         const y2 = cy + Math.sin(a) * (R - 2);
         tctx.strokeStyle = color; tctx.lineWidth = 10; tctx.lineCap = 'butt';
         tctx.beginPath(); tctx.moveTo(x1,y1); tctx.lineTo(x2,y2); tctx.stroke();
-        const x3 = cx + Math.cos(a) * (innerR - 20);
-        const y3 = cy + Math.sin(a) * (innerR - 20);
-        const x4 = cx + Math.cos(a) * (innerR - 2);
-        const y4 = cy + Math.sin(a) * (innerR - 2);
+
+        // segmento lineare verso il centro che si piega in base alla differenza di velocità relativa
+        // (secchio - acqua). Maggiore |Δv| => più piegamento; a parità di Δv più piegamento verso il centro.
+        const rel = state.bucketRpm - (state.advanced
+          ? (state.ringRpms[Math.min(state.ringCount-1, Math.floor(0.75 * state.ringCount))] ?? state.waterRpm)
+          : state.waterRpm);
+        const relNorm = clamp(Math.abs(rel) / 45, 0, 1); // 0..1
+        const dir = Math.sign(rel) || 1; // verso di piegamento tangenziale
+        const baseR = innerR - 6;
+        const tipR = Math.max(24, innerR * 0.10);
+        const segs = 14;
+        tctx.strokeStyle = color;
         tctx.lineWidth = 4;
-        tctx.beginPath(); tctx.moveTo(x3,y3); tctx.lineTo(x4,y4); tctx.stroke();
+        tctx.lineCap = 'round';
+        tctx.lineJoin = 'round';
+        tctx.beginPath();
+        for(let i=0;i<=segs;i++){
+          const f = i / segs;              // 0 = parete, 1 = verso centro
+          const r = baseR + (tipR - baseR) * f;
+          // piegamento cresce verso il centro e con |Δv| (quadratico verso il centro)
+          const bend = dir * relNorm * 1.25 * Math.pow(f, 1.6);
+          const ang = a + bend;
+          const x = cx + Math.cos(ang) * r;
+          const y = cy + Math.sin(ang) * r;
+          if(i===0) tctx.moveTo(x,y); else tctx.lineTo(x,y);
+        }
+        tctx.stroke();
+
+        // puntino al centro del marker per leggibilità
+        const endBend = dir * relNorm * 1.25;
+        const ex = cx + Math.cos(a + endBend) * tipR;
+        const ey = cy + Math.sin(a + endBend) * tipR;
+        tctx.fillStyle = color;
+        tctx.beginPath(); tctx.arc(ex, ey, 3.2, 0, Math.PI*2); tctx.fill();
       }
       drawBucketMarker(state.bucketAngle - Math.PI/2, '#e07a5f');
       drawBucketMarker(state.bucketAngle + Math.PI/2, '#e07a5f');
