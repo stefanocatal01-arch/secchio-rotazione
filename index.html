@@ -98,12 +98,13 @@
     }
     .viz-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px;}
     .viz-title{margin:0; font-size:17px; font-weight:800; color:#223554;}
-    .viz-note{font-size:11px; font-weight:700; color:#7a8ba5;}
     .canvas-wrap{
       position:relative; width:100%; border-radius:16px; overflow:hidden;
       border:1px solid rgba(140,164,202,.28); background:linear-gradient(180deg,#fbfdff,#edf3fb);
     }
-    .canvas-wrap canvas{display:block; width:100%; height:auto;}
+    .canvas-wrap.top{aspect-ratio:820 / 660;}
+    .canvas-wrap.graph{aspect-ratio:980 / 660;}
+    .canvas-wrap canvas{display:block; width:100%; height:100%;}
     .viz-card.wide{grid-column:1 / -1;}
     .legend{display:flex; gap:10px; flex-wrap:wrap; margin-top:5px; font-size:10px; font-weight:700; color:#607595;}
     .leg{display:flex; align-items:center; gap:7px;}
@@ -193,9 +194,8 @@
         <div class="viz-card" id="panelTop">
           <div class="viz-head">
             <h3 class="viz-title">Vista dall'alto</h3>
-            <div class="viz-note" id="topNote">particelle per vedere il moto</div>
           </div>
-          <div class="canvas-wrap">
+          <div class="canvas-wrap top">
             <canvas id="topCanvas" width="820" height="660"></canvas>
           </div>
           <div class="legend">
@@ -207,9 +207,8 @@
         <div class="viz-card" id="panelGraph">
           <div class="viz-head">
             <h3 class="viz-title">Velocità nel tempo</h3>
-            <div class="viz-note">ritardo acqua rispetto al secchio</div>
           </div>
-          <div class="canvas-wrap">
+          <div class="canvas-wrap graph">
             <canvas id="graphCanvas" width="980" height="660"></canvas>
           </div>
           <div class="legend">
@@ -227,6 +226,29 @@
     const tctx = topc.getContext('2d');
     const graph = document.getElementById('graphCanvas');
     const gctx = graph.getContext('2d');
+
+    // Ridimensiona il bitmap del canvas alla dimensione realmente visualizzata,
+    // tenendo conto del DPR: così il disegno resta nitido anche quando un pannello
+    // viene chiuso e l'altro si allarga.
+    function fitCanvas(canvas, ctx){
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return false;
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH){
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(canvas.width / rect.width, 0, 0, canvas.height / rect.height, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      return true;
+    }
+    function fitAllCanvases(){
+      fitCanvas(topc, tctx);
+      fitCanvas(graph, gctx);
+    }
 
     const targetRpmEl = document.getElementById('targetRpm');
     const tauEl = document.getElementById('tau');
@@ -278,9 +300,6 @@
     });
     advancedEl.addEventListener('change', ()=>{
       state.advanced = advancedEl.checked;
-      document.getElementById('topNote').textContent = state.advanced
-        ? 'velocità dell\'acqua maggiore vicino alla parete, minore al centro'
-        : 'particelle per vedere il moto';
       // quando si attiva, inizializza gli anelli alla velocità media corrente
       if (state.advanced){
         for(let i=0;i<state.ringCount;i++){
@@ -319,7 +338,6 @@
       state.tau = 4;
       advancedEl.checked = false;
       state.advanced = false;
-      document.getElementById('topNote').textContent = 'particelle per vedere il moto';
       syncControls();
     });
 
@@ -375,7 +393,8 @@
     }
 
     function drawTop(){
-      const w = topc.width, h = topc.height;
+      const rect = topc.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
       tctx.clearRect(0,0,w,h);
       const bg = tctx.createLinearGradient(0,0,0,h);
       bg.addColorStop(0,'#fbfdff'); bg.addColorStop(1,'#edf3fb');
@@ -566,7 +585,8 @@
     }
 
     function drawGraph(){
-      const w = graph.width, h = graph.height;
+      const rect = graph.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
       gctx.clearRect(0,0,w,h);
       const bg = gctx.createLinearGradient(0,0,0,h);
       bg.addColorStop(0,'#fbfdff'); bg.addColorStop(1,'#f0f5fd');
@@ -723,6 +743,8 @@
       const topHidden = document.getElementById('panelTop').classList.contains('hidden-panel');
       const graphHidden = document.getElementById('panelGraph').classList.contains('hidden-panel');
       document.querySelector('.viz').classList.toggle('single', topHidden || graphHidden);
+      // il pannello rimasto cambia dimensione: ricalcola subito la risoluzione del canvas
+      requestAnimationFrame(fitAllCanvases);
     }
     document.getElementById('toggleControls').addEventListener('click', ()=>{
       const p = document.getElementById('panelControls');
@@ -741,13 +763,21 @@
     document.getElementById('toggleTop').classList.add('toggle');
     document.getElementById('toggleGraph').classList.add('toggle');
 
+    // Aggiorna la risoluzione quando cambia la finestra o il layout dei pannelli.
+    window.addEventListener('resize', fitAllCanvases);
+    if ('ResizeObserver' in window){
+      const ro = new ResizeObserver(fitAllCanvases);
+      ro.observe(topc);
+      ro.observe(graph);
+    }
+
     function frame(ts){
       if (state.lastTs == null) state.lastTs = ts;
       const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
       state.lastTs = ts;
       step(dt);
-      drawTop();
-      drawGraph();
+      if (fitCanvas(topc, tctx)) drawTop();
+      if (fitCanvas(graph, gctx)) drawGraph();
       updateStats();
       requestAnimationFrame(frame);
     }
