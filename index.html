@@ -481,7 +481,8 @@
         const relNorm = clamp(Math.abs(rel) / 45, 0, 1); // 0..1
         const dir = Math.sign(rel) || 1; // verso di piegamento tangenziale
         const baseR = innerR - 6;
-        const tipR = Math.max(24, innerR * 0.10);
+        // lunghezza del segmento = metà del raggio del secchio
+        const tipR = Math.max(12, baseR - R / 2);
         const segs = 14;
         tctx.strokeStyle = color;
         tctx.lineWidth = 4;
